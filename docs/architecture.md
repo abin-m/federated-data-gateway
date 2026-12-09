@@ -8,11 +8,11 @@ shows how each job works and why it is built that way.
 
 | Component | Code | What it does |
 |---|---|---|
-| Config | `api/config.py` | Loads and validates the YAML file that defines roles, datasets and sources |
-| Sync | `api/ingest.py` | Fetches a source, maps and validates its records, and upserts them |
-| Schema | `api/schema.py` | Converts values to field types, builds filters, and shapes records per role |
-| Access | `api/access.py` | Decides whether a user has full, anonymized or no access to a dataset |
-| Views | `api/views/` | The REST endpoints: auth, datasets, aggregates, sources and health |
+| Config | `federated_gateway/api/config.py` | Loads and validates the YAML file that defines roles, datasets and sources |
+| Sync | `federated_gateway/api/ingest.py` | Fetches a source, maps and validates its records, and upserts them |
+| Schema | `federated_gateway/api/schema.py` | Converts values to field types, builds filters, and shapes records per role |
+| Access | `federated_gateway/api/access.py` | Decides whether a user has full, anonymized or no access to a dataset |
+| Views | `federated_gateway/api/views/` | The REST endpoints: auth, datasets, aggregates, sources and health |
 | Storage | PostgreSQL | Users, records as JSONB, and a log of every sync |
 
 ## Sync

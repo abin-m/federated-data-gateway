@@ -146,6 +146,18 @@ Write a config file for your datasets and sources, and point
 explains every option, and [federated_gateway/examples/](federated_gateway/examples/) has two complete configs.
 `python manage.py check` tells you if the config is wrong.
 
+## Install a release
+
+Each release is published as a Python package and a container image:
+
+```bash
+pip install federated-data-gateway        # gives the federated-gateway command
+docker pull abin002/federated-data-gateway
+```
+
+`federated-gateway serve` starts the API, and `federated-gateway migrate`,
+`sync_sources` or any other Django management command works the same way.
+
 ## Deploy it
 
 The gateway ships as a container image. `docker compose up --build` runs it in
@@ -171,6 +183,7 @@ every push.
 | [Configuration](docs/configuration.md) | Define roles, datasets and sources |
 | [API](docs/api.md) | Call each endpoint |
 | [Operations](docs/operations.md) | Deploy, schedule syncs and run the service |
+| [Releasing](docs/releasing.md) | Publish a new version to PyPI and Docker Hub |
 
 Built with Django 5.2, Django REST Framework, PostgreSQL 17, pydantic, uv and
 Docker.
