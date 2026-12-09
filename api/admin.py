@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import CustomUser, Record
+from .models import CustomUser, Record, SyncRun
 
 
 @admin.register(CustomUser)
@@ -17,3 +17,10 @@ class RecordAdmin(admin.ModelAdmin[Record]):
     list_display = ["record_id", "dataset", "source", "updated_at"]
     list_filter = ["dataset", "source"]
     search_fields = ["record_id"]
+
+
+@admin.register(SyncRun)
+class SyncRunAdmin(admin.ModelAdmin[SyncRun]):
+    list_display = ["dataset", "source", "status", "started_at", "created", "updated", "rejected"]
+    list_filter = ["dataset", "source", "status"]
+    readonly_fields = [f.name for f in SyncRun._meta.fields]

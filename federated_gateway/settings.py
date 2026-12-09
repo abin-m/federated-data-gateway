@@ -176,6 +176,8 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 GATEWAY_CONFIG_PATH = env_required(
     "GATEWAY_CONFIG_PATH", str(BASE_DIR / "examples" / "healthcare.yaml")
 )
+SOURCE_URL_REQUIRE_HTTPS = env_bool("SOURCE_URL_REQUIRE_HTTPS", not DEBUG)
+ENABLE_MOCK_SOURCE = env_bool("ENABLE_MOCK_SOURCE", DEBUG)
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

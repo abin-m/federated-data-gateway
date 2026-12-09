@@ -43,3 +43,29 @@ class Record(models.Model):
 
     def __str__(self) -> str:
         return f"{self.dataset}/{self.source or '-'}/{self.record_id}"
+
+
+class SyncRun(models.Model):
+    """One pull of records from a source."""
+
+    class Status(models.TextChoices):
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    dataset = models.SlugField(max_length=100, db_index=False)
+    source = models.SlugField(max_length=100, db_index=False)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.RUNNING)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    fetched = models.PositiveIntegerField(default=0)
+    created = models.PositiveIntegerField(default=0)
+    updated = models.PositiveIntegerField(default=0)
+    rejected = models.PositiveIntegerField(default=0)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["dataset", "source", "-started_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.dataset}/{self.source} {self.status} at {self.started_at}"

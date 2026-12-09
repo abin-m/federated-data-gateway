@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import aggregate, auth, datasets
+from .views import aggregate, auth, datasets, sources
 
 urlpatterns = [
     path("signup/", auth.UserSignupView.as_view(), name="signup"),
@@ -24,4 +24,15 @@ urlpatterns = [
         aggregate.AggregateView.as_view(),
         name="aggregate",
     ),
+    path(
+        "datasets/<slug:dataset>/sources/",
+        sources.SourceListView.as_view(),
+        name="source-list",
+    ),
+    path(
+        "datasets/<slug:dataset>/sources/<slug:source>/sync/",
+        sources.SyncView.as_view(),
+        name="source-sync",
+    ),
+    path("mock-source/", sources.MockSourceView.as_view(), name="mock-source"),
 ]

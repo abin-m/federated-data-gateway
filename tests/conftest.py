@@ -17,6 +17,7 @@ PASSWORD = secrets.token_urlsafe(16)
 @pytest.fixture(autouse=True)
 def _gateway_config(settings):
     settings.GATEWAY_CONFIG_PATH = str(TEST_CONFIG)
+    settings.SOURCE_URL_REQUIRE_HTTPS = True
     yield
     get_config.cache_clear()
 
