@@ -11,17 +11,22 @@ from the commits since the last release: `fix:` commits bump the patch number,
 `feat:` the minor, and breaking changes the major. Below 1.0, breaking changes
 bump the minor.
 
-1. Set `version` in `pyproject.toml`, refresh the lockfile, and commit:
+1. Set `version` in `pyproject.toml`, refresh the lockfile, and open a pull
+   request. `main` takes changes only through pull requests that pass CI.
 
    ```bash
+   git switch -c release/0.2.0
    uv lock
    git commit -am "chore: release 0.2.0"
-   git push origin main
+   git push -u origin release/0.2.0
+   gh pr create --fill
    ```
 
-2. Tag that commit and push the tag:
+2. After the pull request merges, tag the merged commit on `main` and push the
+   tag:
 
    ```bash
+   git switch main && git pull
    git tag -a v0.2.0 -m "v0.2.0"
    git push origin v0.2.0
    ```
