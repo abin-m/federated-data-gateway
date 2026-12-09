@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -17,3 +18,28 @@ class CustomUser(AbstractUser):
 
         if self.role not in get_config().roles:
             raise ValidationError({"role": f"Unknown role {self.role!r}."})
+
+
+class Record(models.Model):
+    """One record in a dataset, with its data validated against the dataset's fields."""
+
+    # The unique constraint below indexes dataset and source, so they need no index of their own.
+    dataset = models.SlugField(max_length=100, db_index=False)
+    # Empty for records created through the API rather than synced from a source.
+    source = models.SlugField(max_length=100, blank=True, db_index=False)
+    record_id = models.CharField(max_length=255)
+    data = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["dataset", "source", "record_id"], name="unique_record_per_source"
+            )
+        ]
+        # Serves the JSON containment test that exact-match filters run on data.
+        indexes = [GinIndex(fields=["data"], name="record_data_gin", opclasses=["jsonb_path_ops"])]
+
+    def __str__(self) -> str:
+        return f"{self.dataset}/{self.source or '-'}/{self.record_id}"

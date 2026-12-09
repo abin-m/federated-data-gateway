@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from api.config import get_config
-from api.models import CustomUser
+from api.models import CustomUser, Record
 
 TEST_CONFIG = Path(__file__).parent / "gateway.yaml"
 # Generated per run, so no fixed credential lives in the repo.
@@ -38,3 +38,27 @@ def client_for(role: str | None) -> APIClient:
         token = RefreshToken.for_user(make_user(role)).access_token
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
     return client
+
+
+def patient(patient_id: str, name: str, age: int, gender: str, diagnosis: str, **extra) -> Record:
+    data = {
+        "patient_id": patient_id,
+        "name": name,
+        "age": age,
+        "gender": gender,
+        "diagnosis": diagnosis,
+        **extra,
+    }
+    return Record.objects.create(
+        dataset="patients", source="hospital-a", record_id=patient_id, data=data
+    )
+
+
+@pytest.fixture
+def patients(db):
+    return [
+        patient("P1", "Alice Example", 30, "female", "Flu", admitted_on="2024-01-10"),
+        patient("P2", "Bob Example", 50, "male", "Cough", admitted_on="2024-06-01"),
+        patient("P3", "Carol Example", 70, "female", "Flu", admitted_on="2024-09-15"),
+        patient("P4", "Dan Example", 40, "female", "flu"),
+    ]
