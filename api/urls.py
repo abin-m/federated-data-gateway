@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import auth, datasets
+from .views import aggregate, auth, datasets
 
 urlpatterns = [
     path("signup/", auth.UserSignupView.as_view(), name="signup"),
@@ -18,5 +18,10 @@ urlpatterns = [
         "datasets/<slug:dataset>/records/<int:pk>/",
         datasets.RecordDetailView.as_view(),
         name="record-detail",
+    ),
+    path(
+        "datasets/<slug:dataset>/aggregate/",
+        aggregate.AggregateView.as_view(),
+        name="aggregate",
     ),
 ]
