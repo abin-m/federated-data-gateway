@@ -13,7 +13,7 @@ PROD_ENV = {
     "ANONYMIZATION_KEY": "test-anonymization-key",
     "DJANGO_ALLOWED_HOSTS": "api.example.com",
     "DATABASE_URL": "postgres://gateway:gateway@localhost:55432/gateway",
-    "GATEWAY_CONFIG_PATH": "examples/healthcare.yaml",
+    "GATEWAY_CONFIG_PATH": "federated_gateway/examples/healthcare.yaml",
 }
 
 

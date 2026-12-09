@@ -17,7 +17,7 @@ from django.core.exceptions import ImproperlyConfigured
 # Lets classes such as ModelViewSet[Hospital] be subscripted at runtime for type checking.
 django_stubs_ext.monkeypatch()
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+PACKAGE_DIR = Path(__file__).resolve().parent
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -52,7 +52,7 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 
 INSTALLED_APPS = [
-    "api",
+    "federated_gateway.api",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
@@ -123,7 +123,9 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# collectstatic writes here. It defaults to the working directory, as an installed package
+# must not write into site-packages.
+STATIC_ROOT = Path(os.environ.get("DJANGO_STATIC_ROOT", Path.cwd() / "staticfiles"))
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
@@ -147,7 +149,7 @@ REST_FRAMEWORK = {
         if DEBUG
         else ["rest_framework.renderers.JSONRenderer"]
     ),
-    "DEFAULT_PAGINATION_CLASS": "api.pagination.StandardPagination",
+    "DEFAULT_PAGINATION_CLASS": "federated_gateway.api.pagination.StandardPagination",
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -172,9 +174,9 @@ SIMPLE_JWT = {
 # more than one process, or each process keeps its own count.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
-# The YAML file that defines roles, datasets and sources. See examples/.
+# The YAML file that defines roles, datasets and sources. See federated_gateway/examples/.
 GATEWAY_CONFIG_PATH = env_required(
-    "GATEWAY_CONFIG_PATH", str(BASE_DIR / "examples" / "healthcare.yaml")
+    "GATEWAY_CONFIG_PATH", str(PACKAGE_DIR / "examples" / "healthcare.yaml")
 )
 SOURCE_URL_REQUIRE_HTTPS = env_bool("SOURCE_URL_REQUIRE_HTTPS", not DEBUG)
 ENABLE_MOCK_SOURCE = env_bool("ENABLE_MOCK_SOURCE", DEBUG)

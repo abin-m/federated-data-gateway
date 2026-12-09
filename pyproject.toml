@@ -1,9 +1,23 @@
 [project]
 name = "federated-data-gateway"
 version = "0.1.0"
-description = "Config-driven gateway that pulls records from HTTP sources and serves anonymized queries"
-readme = "README.md"
-requires-python = ">=3.12,<3.13"
+description = "Config-driven gateway that syncs records from HTTPS APIs into PostgreSQL and serves them by role, with anonymized views and aggregates."
+dynamic = ["readme"]
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "abin-m" }]
+keywords = ["django", "data-gateway", "anonymization", "postgresql", "federated-data"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+]
 dependencies = [
     "django>=5.2,<5.3",
     "djangorestframework>=3.16",
@@ -18,6 +32,40 @@ dependencies = [
     "pydantic>=2.11",
     "pyyaml>=6.0",
 ]
+
+[project.scripts]
+federated-gateway = "federated_gateway.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/abin-m/federated-data-gateway"
+Documentation = "https://github.com/abin-m/federated-data-gateway/tree/main/docs"
+Issues = "https://github.com/abin-m/federated-data-gateway/issues"
+Changelog = "https://github.com/abin-m/federated-data-gateway/releases"
+
+[build-system]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["federated_gateway"]
+
+[tool.hatch.build.targets.sdist]
+include = ["federated_gateway", "tests", "README.md", "LICENSE"]
+
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+# PyPI renders neither Mermaid nor links relative to the repo.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = "(?s)```mermaid.*?```"
+replacement = "[See the architecture diagram on GitHub.](https://github.com/abin-m/federated-data-gateway#architecture)"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)]+)\)'
+replacement = '](https://github.com/abin-m/federated-data-gateway/blob/main/\1)'
 
 [dependency-groups]
 dev = [
@@ -37,9 +85,6 @@ dev = [
     "types-pyyaml>=6.0",
 ]
 
-[tool.uv]
-package = false
-
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "federated_gateway.settings"
 testpaths = ["tests"]
@@ -54,7 +99,7 @@ env = [
 ]
 # WhiteNoise warns that staticfiles/ is missing. The container build creates it with collectstatic.
 filterwarnings = ["ignore:No directory at:UserWarning"]
-addopts = "--cov=api --cov=federated_gateway --cov-report=term-missing --cov-fail-under=90"
+addopts = "--cov=federated_gateway --cov-report=term-missing --cov-fail-under=90"
 
 [tool.coverage.run]
 omit = ["*/migrations/*", "federated_gateway/asgi.py", "federated_gateway/wsgi.py"]
@@ -62,7 +107,7 @@ omit = ["*/migrations/*", "federated_gateway/asgi.py", "federated_gateway/wsgi.p
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["api/migrations"]
+extend-exclude = ["federated_gateway/api/migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM"]
@@ -76,14 +121,14 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 check_untyped_defs = true
 disallow_untyped_defs = true
 warn_unused_ignores = true
-exclude = ["api/migrations/"]
+exclude = ["federated_gateway/api/migrations/"]
 
 [[tool.mypy.overrides]]
 module = ["tests.*"]
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = ["dj_database_url", "django_filters.*", "corsheaders.*"]
+module = ["dj_database_url", "corsheaders.*", "gunicorn.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

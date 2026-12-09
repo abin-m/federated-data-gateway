@@ -27,7 +27,7 @@ To run the stack with Docker Compose:
    `ANONYMIZATION_KEY` with
    `python -c "import secrets; print(secrets.token_urlsafe(50))"`, and set
    `POSTGRES_PASSWORD`.
-2. Choose a config. The image includes [examples/](../examples/), so
+2. Choose a config. The image includes [federated_gateway/examples/](../federated_gateway/examples/), so
    `GATEWAY_CONFIG_PATH=examples/healthcare.yaml` works as it is. For your own
    file, add `volumes: ["./gateway.yaml:/app/config/gateway.yaml:ro"]` to the
    `api` service and set `GATEWAY_CONFIG_PATH=config/gateway.yaml`.

@@ -50,7 +50,7 @@ datasets:
           admitted_on: admission.date
 ```
 
-[examples/](../examples/) has this healthcare config and an air-quality config
+[federated_gateway/examples/](../federated_gateway/examples/) has this healthcare config and an air-quality config
 that shares no field with it.
 
 ## Roles

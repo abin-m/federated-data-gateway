@@ -13,7 +13,9 @@ def _reload_config(setting: str, **kwargs: Any) -> None:
 
 class ApiConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "api"
+    name = "federated_gateway.api"
+    # Keeps the label from before the move, so migrations and AUTH_USER_MODEL still match.
+    label = "api"
 
     def ready(self) -> None:
         from . import checks  # noqa: F401  registers the config check

@@ -5,7 +5,7 @@ Every endpoint takes and returns JSON. Send the access token from login as
 refresh and `/healthz/`.
 
 The examples use the healthcare config in
-[examples/healthcare.yaml](../examples/healthcare.yaml).
+[examples/healthcare.yaml](../federated_gateway/examples/healthcare.yaml).
 
 ## Authentication
 

@@ -1,7 +1,7 @@
 import pytest
 
-from api.models import Record
-from api.schema import pseudonym
+from federated_gateway.api.models import Record
+from federated_gateway.api.schema import pseudonym
 
 from .conftest import client_for
 

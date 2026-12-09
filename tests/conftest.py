@@ -6,8 +6,8 @@ from django.core.cache import cache
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from api.config import get_config
-from api.models import CustomUser, Record
+from federated_gateway.api.config import get_config
+from federated_gateway.api.models import CustomUser, Record
 
 TEST_CONFIG = Path(__file__).parent / "gateway.yaml"
 # Generated per run, so no fixed credential lives in the repo.

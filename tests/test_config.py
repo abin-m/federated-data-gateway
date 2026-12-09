@@ -6,9 +6,9 @@ from django.core.management import call_command
 from django.core.management.base import SystemCheckError
 from pydantic import ValidationError
 
-from api.config import GatewayConfig, load_config
+from federated_gateway.api.config import GatewayConfig, load_config
 
-EXAMPLES = sorted((Path(__file__).parent.parent / "examples").glob("*.yaml"))
+EXAMPLES = sorted((Path(__file__).parent.parent / "federated_gateway" / "examples").glob("*.yaml"))
 
 BASE: dict[str, Any] = {
     "roles": ["admin", "viewer"],

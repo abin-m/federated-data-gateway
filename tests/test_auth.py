@@ -2,7 +2,7 @@ import pytest
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.test import APIClient
 
-from api.models import CustomUser
+from federated_gateway.api.models import CustomUser
 
 from .conftest import PASSWORD
 

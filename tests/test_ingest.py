@@ -3,7 +3,7 @@ import requests
 import responses
 from django.core.management import CommandError, call_command
 
-from api.models import Record, SyncRun
+from federated_gateway.api.models import Record, SyncRun
 
 from .conftest import client_for
 

@@ -19,7 +19,7 @@ services:
   migrate:
     build: .
     env_file: .env
-    command: ["python", "manage.py", "migrate", "--noinput"]
+    command: ["federated-gateway", "migrate", "--noinput"]
     depends_on:
       db:
         condition: service_healthy

@@ -143,7 +143,7 @@ runs and the users.
 
 Write a config file for your datasets and sources, and point
 `GATEWAY_CONFIG_PATH` at it. [docs/configuration.md](docs/configuration.md)
-explains every option, and [examples/](examples/) has two complete configs.
+explains every option, and [federated_gateway/examples/](federated_gateway/examples/) has two complete configs.
 `python manage.py check` tells you if the config is wrong.
 
 ## Deploy it

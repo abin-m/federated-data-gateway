@@ -2,9 +2,9 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
-from api.config import get_config
-from api.ingest import sync_source
-from api.models import SyncRun
+from federated_gateway.api.config import get_config
+from federated_gateway.api.ingest import sync_source
+from federated_gateway.api.models import SyncRun
 
 
 class Command(BaseCommand):

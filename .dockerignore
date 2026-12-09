@@ -6,3 +6,4 @@
 *.sqlite3
 staticfiles
 tests
+dist
