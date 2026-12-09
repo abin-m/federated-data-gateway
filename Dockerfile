@@ -17,11 +17,20 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH
 
+# The pinned base image can lag behind Debian's security fixes. Apply them; the release scan
+# fails if a fixable one is still missing.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 # Install the locked dependencies, then the wheel on top without re-resolving them.
-RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --locked --no-dev --no-install-project
+# The cache mount keeps uv's download cache out of the image.
+RUN --mount=from=uv,source=/uv,target=/bin/uv --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-install-project
 RUN --mount=from=uv,source=/uv,target=/bin/uv --mount=from=build,source=/dist,target=/dist \
+    --mount=type=cache,target=/root/.cache/uv \
     uv pip install --python /opt/venv/bin/python --no-deps /dist/*.whl \
     && rm pyproject.toml uv.lock .python-version \
     && ln -s /opt/venv/lib/python3.12/site-packages/federated_gateway/examples /app/examples
