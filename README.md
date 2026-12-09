@@ -1,171 +1,180 @@
 # Federated data gateway
 
-A Django REST Framework service that pulls records from many HTTP sources, checks
-them against a schema, and serves them by role. Roles with full access see whole
-records. Roles with anonymized access see pseudonymous IDs, never see identifying
-fields, and get aggregates with small groups left out.
+[![CI](https://github.com/abin-m/federated-data-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/abin-m/federated-data-gateway/actions/workflows/ci.yml)
 
-One YAML file defines everything that varies between deployments: the roles,
-the datasets and their fields, and where each dataset's records come from.
-`examples/healthcare.yaml` pulls patient records from hospitals.
-`examples/air-quality.yaml` pulls sensor readings from a city network. The code
-has nothing specific to either.
+A service that pulls records from many HTTP APIs into one place, checks them
+against a schema, and serves them by role. People with full access see whole
+records. Everyone else sees pseudonymous records without identifying fields,
+and aggregates that never reveal a group small enough to point at a person.
 
-## The config
+One YAML file decides the roles, the datasets and where their records come
+from. The same code serves patient records from hospitals or readings from
+city air sensors. Only the config changes.
 
-```yaml
-roles: [admin, doctor, researcher, official]
-admin_roles: [admin]                  # see every dataset in full, sync sources
-signup_roles: [researcher, official]  # roles anyone can sign up for
+## Architecture
 
-datasets:
-  patients:
-    title: Patient records
-    record_id_field: patient_id
-    identifiable_roles: [doctor]
-    anonymized_roles: [researcher, official]
-    min_group_size: 5
-    fields:
-      patient_id: {type: string, identifying: true}
-      age: {type: integer}
-      gender: {type: choice, choices: [male, female, other]}
-    sources:
-      city-hospital:
-        name: City Hospital
-        url: https://city-hospital.example/api/records
-        records_path: data.records              # where the list sits in the response
-        headers_from_env:
-          Authorization: CITY_HOSPITAL_TOKEN    # value read from this variable
-        field_map:                              # dataset field: path in a source record
-          patient_id: id
-          age: patient.age
-          gender: patient.sex
+```mermaid
+flowchart LR
+    subgraph sources["Data sources"]
+        direction TB
+        S1["Hospital A API"]
+        S2["Hospital B API"]
+    end
+
+    subgraph operator["Operator"]
+        direction TB
+        CFG["gateway.yaml<br/>roles, datasets, sources"]
+        SEC["Secrets<br/>environment variables"]
+        CRON["Scheduler<br/>sync_sources"]
+    end
+
+    subgraph gateway["Federated data gateway"]
+        direction TB
+        SYNC["Sync<br/>fetch, map, validate"]
+        API["REST API<br/>JWT auth"]
+        ACCESS["Access rules<br/>full or anonymized"]
+    end
+
+    DB[("PostgreSQL<br/>records as JSONB")]
+
+    subgraph consumers["Consumers"]
+        direction TB
+        FULL["Full access<br/>e.g. doctors"]
+        ANON["Anonymized access<br/>e.g. researchers"]
+    end
+
+    S1 -- "HTTPS JSON" --> SYNC
+    S2 -- "HTTPS JSON" --> SYNC
+    CFG -. "defines" .-> gateway
+    SEC -. "credentials" .-> SYNC
+    CRON -- "triggers" --> SYNC
+    SYNC -- "upsert" --> DB
+    API --- DB
+    API --- ACCESS
+    FULL -- "whole records" --> API
+    ANON -- "pseudonymous records,<br/>suppressed aggregates" --> API
 ```
 
-Field types are `integer`, `number`, `string`, `date` and `choice`. A field is
-required unless it sets `required: false`.
+A sync fetches each source, maps its JSON onto the dataset's fields, and stores
+the records that validate. Queries then run against PostgreSQL, so a slow or
+offline source never slows a reader down. Every response passes through the
+access rules for the caller's role.
 
-`python manage.py check` validates the config, so a bad config stops a deploy.
-Config files hold no secrets: a source's credentials come from the environment
-variables that `headers_from_env` names.
+[docs/architecture.md](docs/architecture.md) covers the sync and query flows,
+the data model and the design decisions.
 
-## Run it locally
+## What it does
 
-You need [uv](https://docs.astral.sh/uv/) and Docker.
+- Pulls records from any JSON API, with a field mapping per source and
+  credentials read from the environment.
+- Validates every record against typed fields: integer, number, string, date or
+  choice.
+- Generates filters from the field types, such as `age__gte=40` or
+  `diagnosis__icontains=flu`.
+- Hides identifying fields from anonymized roles, and gives them keyed
+  pseudonymous IDs instead of real ones.
+- Aggregates counts, averages, minimums and maximums, and suppresses small
+  groups for anonymized roles.
+- Logs every sync with its counts and errors.
+
+## Try it locally
+
+You need [uv](https://docs.astral.sh/uv/) and Docker. These steps run the
+healthcare example, which syncs from a mock hospital built into the app.
+
+Start PostgreSQL and the app:
 
 ```bash
 uv sync
-POSTGRES_PASSWORD=gateway docker compose up -d db   # PostgreSQL on localhost:55432
-export DJANGO_DEBUG=true
+export POSTGRES_PASSWORD=gateway DJANGO_DEBUG=true
+docker compose up -d db
 uv run python manage.py migrate
-uv run python manage.py createsuperuser
+DJANGO_SUPERUSER_PASSWORD=change-me-admin-pass uv run python manage.py \
+  createsuperuser --noinput --email admin@example.com --username admin --role admin
 uv run python manage.py runserver
 ```
 
-`DJANGO_DEBUG=true` uses placeholder keys, the local database and
-`examples/healthcare.yaml`. It also turns on `/api/mock-source/`, which the
-healthcare example syncs from. Never set it in production.
-
-To run the checks CI runs (format, lint, types and tests against PostgreSQL):
+In a second terminal, sign in as the admin and sync the mock hospital:
 
 ```bash
-uv run tox
+TOKEN=$(curl -s localhost:8000/api/login/ -H 'Content-Type: application/json' \
+  -d '{"email": "admin@example.com", "password": "change-me-admin-pass"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["access"])')
+
+curl -s -X POST localhost:8000/api/datasets/patients/sources/mock-hospital/sync/ \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-## Deploy
+The sync fetches 3 records, stores 2 and rejects 1, whose age is `"unknown"`.
+Query them as the admin, who has full access:
 
-The app runs as a container behind a reverse proxy that terminates TLS.
+```bash
+curl -s "localhost:8000/api/datasets/patients/records/?age__gte=40" \
+  -H "Authorization: Bearer $TOKEN"
+```
 
-1. Copy `.env.example` to `.env` and fill in the secrets.
-2. Point `GATEWAY_CONFIG_PATH` at your config file, and mount it into the container.
-3. Run `docker compose up --build`. This starts PostgreSQL, applies migrations,
-   then starts the API on port 8000.
+Now sign up as a researcher and run the same query. The records come back
+without names or patient IDs, with a pseudonymous `id` in place of the real one:
 
-The app refuses to start in production without `DJANGO_SECRET_KEY`,
-`ANONYMIZATION_KEY`, `DATABASE_URL` and `GATEWAY_CONFIG_PATH`.
+```bash
+curl -s localhost:8000/api/signup/ -H 'Content-Type: application/json' \
+  -d '{"email": "researcher@example.com", "password": "change-me-research", "role": "researcher"}'
 
-Run `python manage.py sync_sources` on a schedule to pull from every source. It
-exits non-zero if any source fails.
+RTOKEN=$(curl -s localhost:8000/api/login/ -H 'Content-Type: application/json' \
+  -d '{"email": "researcher@example.com", "password": "change-me-research"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["access"])')
 
-`GET /healthz/` returns 200 when the app can reach its database.
+curl -s localhost:8000/api/datasets/patients/records/ -H "Authorization: Bearer $RTOKEN"
+```
 
-Throttling counts requests in each process's memory. If you run more than one
-replica, configure a shared cache such as Redis in `CACHES`.
+Ask the researcher's question as an aggregate. With only 2 records, the result
+is below the example's minimum group size of 5, so it is suppressed:
 
-## API
+```bash
+curl -s "localhost:8000/api/datasets/patients/aggregate/?group_by=gender" \
+  -H "Authorization: Bearer $RTOKEN"
+# {"count":null,"suppressed":true}
+```
 
-All endpoints except signup, login, token refresh and `/healthz/` need an
-`Authorization: Bearer <access token>` header. A dataset the caller has no
-access to returns 404.
+The Django admin at <http://localhost:8000/admin/> shows the records, the sync
+runs and the users.
 
-| Endpoint | Who | What |
-|---|---|---|
-| `GET /api/datasets/` | any role | Datasets you can see, with fields and filters |
-| `GET /api/datasets/{dataset}/` | any role with access | One dataset |
-| `GET /api/datasets/{dataset}/records/` | any role with access | Records, filtered and paginated |
-| `POST /api/datasets/{dataset}/records/` | full access | Create a record: `{"data": {...}}` |
-| `GET`, `PUT`, `PATCH`, `DELETE /api/datasets/{dataset}/records/{id}/` | full access | One record |
-| `GET /api/datasets/{dataset}/aggregate/` | any role with access | Counts and metrics |
-| `GET /api/datasets/{dataset}/sources/` | admin | Sources and their last sync |
-| `POST /api/datasets/{dataset}/sources/{source}/sync/` | admin | Pull from one source now |
+## Use your own data
 
-### Filters
+Write a config file for your datasets and sources, and point
+`GATEWAY_CONFIG_PATH` at it. [docs/configuration.md](docs/configuration.md)
+explains every option, and [examples/](examples/) has two complete configs.
+`python manage.py check` tells you if the config is wrong.
 
-Each field gives these query parameters. Anonymized roles cannot use identifying
-fields. An unknown parameter or a bad value returns 400.
+## Deploy it
 
-| Type | Parameters |
+The gateway ships as a container image. `docker compose up --build` runs it in
+production mode with PostgreSQL, after you fill in `.env` from `.env.example`.
+[docs/operations.md](docs/operations.md) covers the settings, scheduled syncs,
+health checks, scaling and the security defaults.
+
+## Work on it
+
+```bash
+uv run tox    # format, lint, type checks and tests, as CI runs them
+```
+
+The tests need the local PostgreSQL from `docker compose up -d db`. CI runs the
+same checks against a PostgreSQL service container and builds the image on
+every push.
+
+## Docs
+
+| Page | Read it to |
 |---|---|
-| `integer`, `number`, `date` | `age=30`, `age__gte=30`, `age__lte=60` |
-| `string` | `diagnosis=flu` (any case), `diagnosis__icontains=flu` |
-| `choice` | `gender=female` |
+| [Architecture](docs/architecture.md) | Understand how syncs and queries work, and why |
+| [Configuration](docs/configuration.md) | Define roles, datasets and sources |
+| [API](docs/api.md) | Call each endpoint |
+| [Operations](docs/operations.md) | Deploy, schedule syncs and run the service |
 
-### Aggregates
-
-`GET /api/datasets/patients/aggregate/?gender=female&group_by=diagnosis&avg=age`
-
-```json
-{
-  "count": 120,
-  "avg": {"age": 47.2},
-  "groups": [{"value": "Flu", "count": 64, "avg": {"age": 51.0}}],
-  "suppressed_groups": 3
-}
-```
-
-`avg`, `min` and `max` take a comma-separated list of numeric fields. For
-anonymized roles, any group smaller than the dataset's `min_group_size` is left
-out and counted in `suppressed_groups`. If the whole result is smaller, the
-response is `{"count": null, "suppressed": true}`.
-
-### Anonymized records
-
-Anonymized roles get each record's `id` as an HMAC of its dataset, source and
-record ID, keyed with `ANONYMIZATION_KEY`. The same record keeps the same `id`
-across requests. Changing the key changes every `id`.
-
-### Syncing
-
-A sync fetches the source, maps each record through `field_map`, and checks it
-against the dataset's fields. It creates or updates the valid records and counts
-the rest as rejected. Syncs never follow redirects. Unless
-`SOURCE_URL_REQUIRE_HTTPS=false`, they only call `https` URLs. Each sync is
-stored as a `SyncRun`, which the admin and the sources endpoint show.
-
-### Authentication
-
-| Endpoint | Body | Returns |
-|---|---|---|
-| `POST /api/signup/` | `email`, `password`, `role` | 201 |
-| `POST /api/login/` | `email`, `password` | `access`, `refresh` |
-| `POST /api/token/refresh/` | `refresh` | new `access` and `refresh` |
-| `POST /api/logout/` | `refresh` | 200, and the refresh token stops working |
-
-Users can sign up only for the config's `signup_roles`. An admin gives other
-roles in the Django admin at `/admin/`. Passwords need at least 12 characters.
-Access tokens last 20 minutes and refresh tokens 1 day. Auth endpoints allow 10
-requests a minute from each client.
+Built with Django 5.2, Django REST Framework, PostgreSQL 17, pydantic, uv and
+Docker.
 
 ## License
 
-MIT.
+MIT. See [LICENSE](LICENSE).
