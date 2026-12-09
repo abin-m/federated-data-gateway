@@ -1,6 +1,9 @@
 # Federated data gateway
 
 [![CI](https://github.com/abin-m/federated-data-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/abin-m/federated-data-gateway/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/federated-data-gateway)](https://pypi.org/project/federated-data-gateway/)
+[![Docker Hub](https://img.shields.io/docker/v/abin002/federated-data-gateway?label=docker&sort=semver)](https://hub.docker.com/r/abin002/federated-data-gateway)
+[![License: MIT](https://img.shields.io/github/license/abin-m/federated-data-gateway)](LICENSE)
 
 A service that pulls records from many HTTP APIs into one place, checks them
 against a schema, and serves them by role. People with full access see whole
@@ -173,7 +176,8 @@ uv run tox    # format, lint, type checks and tests, as CI runs them
 
 The tests need the local PostgreSQL from `docker compose up -d db`. CI runs the
 same checks against a PostgreSQL service container and builds the image on
-every push.
+every push. [CONTRIBUTING.md](CONTRIBUTING.md) covers branches, commit messages
+and pull requests.
 
 ## Docs
 
