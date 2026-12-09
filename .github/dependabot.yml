@@ -20,6 +20,10 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    ignore:
+      # Stay on the Django 5.2 LTS. Moving to a new major version is a deliberate change.
+      - dependency-name: django
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /
@@ -27,3 +31,8 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    ignore:
+      # The image's Python must match the project's, set in .python-version and CI. Digest
+      # updates, which carry Debian security fixes, still come through.
+      - dependency-name: python
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

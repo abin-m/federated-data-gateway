@@ -11,17 +11,22 @@ from the commits since the last release: `fix:` commits bump the patch number,
 `feat:` the minor, and breaking changes the major. Below 1.0, breaking changes
 bump the minor.
 
-1. Set `version` in `pyproject.toml`, refresh the lockfile, and commit:
+1. Set `version` in `pyproject.toml`, refresh the lockfile, and open a pull
+   request. `main` takes changes only through pull requests that pass CI.
 
    ```bash
+   git switch -c release/0.2.0
    uv lock
    git commit -am "chore: release 0.2.0"
-   git push origin main
+   git push -u origin release/0.2.0
+   gh pr create --fill
    ```
 
-2. Tag that commit and push the tag:
+2. After the pull request merges, tag the merged commit on `main` and push the
+   tag:
 
    ```bash
+   git switch main && git pull
    git tag -a v0.2.0 -m "v0.2.0"
    git push origin v0.2.0
    ```
@@ -81,17 +86,23 @@ a pending publisher for GitHub with:
 
 The first release creates the project on PyPI.
 
-**Docker Hub.** On hub.docker.com, open *Account settings*, then *Personal
-access tokens*, and create a token with *Read & Write* access. In the GitHub
-repo, open *Settings*, then *Secrets and variables*, then *Actions*, and add two
-repository secrets:
+**Docker Hub.** On hub.docker.com, create the repository
+`abin002/federated-data-gateway`, then open *Account settings*, then *Personal
+access tokens*, and create a token with *Read & Write* access.
 
-| Secret | Value |
+**The `release` environment.** The publish jobs run in a GitHub environment
+called `release`, which holds the Docker Hub credentials. Environment secrets
+are readable only by jobs in that environment, unlike repository secrets, which
+every workflow can read. In the GitHub repo, open *Settings*, then
+*Environments*, then `release`, and set:
+
+| Setting | Value |
 |---|---|
-| `DOCKERHUB_USERNAME` | `abin002` |
-| `DOCKERHUB_TOKEN` | the token |
+| Deployment branches and tags | Selected branches and tags, with the tag rule `v*` |
+| Environment secret `DOCKERHUB_USERNAME` | `abin002` |
+| Environment secret `DOCKERHUB_TOKEN` | the token |
+| Required reviewers (optional) | yourself, so each release waits for your approval |
 
-**Approval (optional).** In the GitHub repo, open *Settings*, then
-*Environments*, then `release`, and add yourself as a required reviewer. Each
-release then waits for your approval before it publishes. The environment
-appears after the first run that uses it, or you can create it there first.
+**Tag protection.** A ruleset on `v*` tags lets only admins create, move or
+delete them, so nobody else can start a release. Admins can still delete a tag
+whose release failed before publishing.
