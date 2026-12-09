@@ -49,10 +49,10 @@ flowchart LR
     SEC -. "credentials" .-> SYNC
     CRON -- "triggers" --> SYNC
     SYNC -- "upsert" --> DB
-    API --- DB
-    API --- ACCESS
-    FULL -- "whole records" --> API
-    ANON -- "pseudonymous records,<br/>suppressed aggregates" --> API
+    DB -- "query" --> ACCESS
+    ACCESS --> API
+    API -- "whole records" --> FULL
+    API -- "pseudonymous records,<br/>suppressed aggregates" --> ANON
 ```
 
 A sync fetches each source, maps its JSON onto the dataset's fields, and stores
