@@ -1,0 +1,42 @@
+roles: [admin, doctor, researcher, official, outsider]
+admin_roles: [admin]
+signup_roles: [researcher, official]
+
+datasets:
+  patients:
+    title: Patient records
+    record_id_field: patient_id
+    identifiable_roles: [doctor]
+    anonymized_roles: [researcher, official]
+    min_group_size: 2
+    fields:
+      patient_id: {type: string, identifying: true}
+      name: {type: string, identifying: true}
+      age: {type: integer}
+      gender: {type: choice, choices: [male, female]}
+      diagnosis: {type: string}
+      admitted_on: {type: date, required: false}
+    sources:
+      hospital-a:
+        name: Hospital A
+        url: https://hospital-a.example/api/
+        records_path: data.records
+        headers_from_env: {Authorization: HOSPITAL_A_TOKEN}
+        field_map:
+          patient_id: id
+          name: person.name
+          age: person.age
+          gender: person.sex
+          diagnosis: condition
+          admitted_on: admitted
+      hospital-b:
+        name: Hospital B
+        url: http://hospital-b.example/
+        field_map: {patient_id: id, name: name, age: age, gender: sex, diagnosis: dx}
+  budgets:
+    title: Hospital budgets
+    record_id_field: hospital
+    identifiable_roles: [official]
+    fields:
+      hospital: {type: string}
+      amount: {type: number}

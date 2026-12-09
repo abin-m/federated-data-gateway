@@ -1,0 +1,34 @@
+# Patient records pulled from hospitals. Doctors see full records. Researchers and
+# officials see records without names or patient IDs, and aggregates of 5 or more.
+roles: [admin, doctor, researcher, official]
+admin_roles: [admin]
+signup_roles: [researcher, official]
+
+datasets:
+  patients:
+    title: Patient records
+    description: Diagnoses reported by each hospital.
+    record_id_field: patient_id
+    identifiable_roles: [doctor]
+    anonymized_roles: [researcher, official]
+    min_group_size: 5
+    fields:
+      patient_id: {type: string, identifying: true}
+      name: {type: string, identifying: true}
+      age: {type: integer}
+      gender: {type: choice, choices: [male, female, other]}
+      diagnosis: {type: string}
+      admitted_on: {type: date, required: false}
+    sources:
+      mock-hospital:
+        name: Example Hospital
+        # The app's own mock source. Turn it on with ENABLE_MOCK_SOURCE=true.
+        url: http://localhost:8000/api/mock-source/
+        records_path: records
+        field_map:
+          patient_id: patientId
+          name: fullName
+          age: age
+          gender: sex
+          diagnosis: condition
+          admitted_on: admitted

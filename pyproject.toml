@@ -1,0 +1,106 @@
+[project]
+name = "federated-data-gateway"
+version = "0.1.0"
+description = "Config-driven gateway that pulls records from HTTP sources and serves anonymized queries"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.16",
+    "djangorestframework-simplejwt>=5.5",
+    "django-cors-headers>=4.7",
+    "dj-database-url>=2.3",
+    "psycopg[binary]>=3.2",
+    "gunicorn>=23.0",
+    "whitenoise>=6.9",
+    "django-stubs-ext>=5.2",
+    "pydantic>=2.11",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.11",
+    "pytest-cov>=6.1",
+    "pytest-randomly>=3.16",
+    "ruff>=0.11",
+    "mypy>=1.15",
+    "django-stubs[compatible-mypy]>=5.2",
+    "djangorestframework-stubs[compatible-mypy]>=3.16",
+    "tox>=4.25",
+    "tox-uv>=1.25",
+    "pytest-env>=1.1",
+    "types-pyyaml>=6.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "federated_gateway.settings"
+testpaths = ["tests"]
+env = [
+    "DJANGO_DEBUG=false",
+    "DJANGO_SECRET_KEY=test-only-secret-key-Xk7pQ2mZ9wR4tL8vN3bJ6hC1-not-for-production",
+    "ANONYMIZATION_KEY=test-only-anonymization-key",
+    "DJANGO_ALLOWED_HOSTS=testserver",
+    "DJANGO_SECURE_SSL_REDIRECT=false",
+    "D:DATABASE_URL=postgres://gateway:gateway@localhost:55432/gateway",
+    "GATEWAY_CONFIG_PATH=tests/gateway.yaml",
+]
+# WhiteNoise warns that staticfiles/ is missing. The container build creates it with collectstatic.
+filterwarnings = ["ignore:No directory at:UserWarning"]
+addopts = "--cov=api --cov=federated_gateway --cov-report=term-missing --cov-fail-under=90"
+
+[tool.coverage.run]
+omit = ["*/migrations/*", "federated_gateway/asgi.py", "federated_gateway/wsgi.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["api/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S603"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+exclude = ["api/migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["dj_database_url", "django_filters.*", "corsheaders.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "federated_gateway.settings"
+
+[tool.tox]
+env_list = ["lint", "type", "test"]
+
+[tool.tox.env_run_base]
+runner = "uv-venv-lock-runner"
+base_python = ["python3.12"]
+dependency_groups = ["dev"]
+
+[tool.tox.env.lint]
+commands = [["ruff", "format", "--check", "."], ["ruff", "check", "."]]
+
+[tool.tox.env.type]
+# The django-stubs plugin imports settings, which need DEBUG or real secrets.
+set_env = { DJANGO_DEBUG = "true" }
+commands = [["mypy", "."]]
+
+[tool.tox.env.test]
+commands = [["pytest", { replace = "posargs", extend = true }]]

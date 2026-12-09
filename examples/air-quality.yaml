@@ -1,0 +1,34 @@
+# Air quality readings pulled from city sensor networks. Nothing here identifies a
+# person, but the street address of a private sensor is kept from the public.
+roles: [admin, analyst, public]
+admin_roles: [admin]
+signup_roles: [public]
+
+datasets:
+  air-quality:
+    title: Air quality readings
+    record_id_field: reading_id
+    identifiable_roles: [analyst]
+    anonymized_roles: [public]
+    min_group_size: 1
+    fields:
+      reading_id: {type: string}
+      sensor_address: {type: string, identifying: true, required: false}
+      city: {type: string}
+      pollutant: {type: choice, choices: [pm25, pm10, no2, o3]}
+      value: {type: number, description: Concentration in micrograms per cubic metre.}
+      measured_on: {type: date}
+    sources:
+      city-sensors:
+        name: City sensor network
+        url: https://sensors.example.org/api/v1/readings
+        records_path: data.readings
+        headers_from_env:
+          Authorization: CITY_SENSORS_TOKEN
+        field_map:
+          reading_id: id
+          sensor_address: sensor.location.address
+          city: sensor.location.city
+          pollutant: parameter
+          value: measurement.value
+          measured_on: measurement.timestamp
